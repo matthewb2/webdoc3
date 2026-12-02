@@ -108,7 +108,19 @@ if (viewportEl) {
   viewportEl.addEventListener('mousedown', (e: MouseEvent) => {
     const target = e.target as Element | null;
     if (target && !target.closest('.page')) {
-      activateRibbonTab('file');
+      // 룰러/스크롤바 클릭은 기본 동작 유지
+      if (target.closest('.ruler-container, #ruler-guide, .ruler-marker, .ruler-track')) return;
+      const rect = viewportEl.getBoundingClientRect();
+      const onScrollbar = e.clientX >= rect.left + viewportEl.clientWidth || e.clientY >= rect.top + viewportEl.clientHeight;
+      if (!onScrollbar) {
+        e.preventDefault();
+        activateRibbonTab('file');
+        const sel = window.getSelection();
+        if (sel) sel.removeAllRanges();
+        if (document.activeElement instanceof HTMLElement && document.activeElement.closest('#editor-container')) {
+          document.activeElement.blur();
+        }
+      }
     }
   });
 } else {
