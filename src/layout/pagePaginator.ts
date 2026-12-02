@@ -79,6 +79,8 @@ export function layoutDocumentItem(state: LayoutCursorState, item: DocumentItem,
     layoutParagraphItem(state, item, idx);
   } else if (item.type === 'shape') {
     layoutShapeItem(state, item, idx);
+  } else if (item.type === 'math') {
+    layoutMathItem(state, item as any, idx);
   } else if (item.type === 'table') {
     layoutTableItem(state, item, idx);
   }
@@ -251,6 +253,22 @@ function layoutShapeItem(
     }
   }
   state.currentPage.push({ ...(item as any), width: w, height: h, _docIdx: idx } as any);
+  state.currentHeight += blockH;
+  state.trailingSpace = 0;
+}
+
+function layoutMathItem(
+  state: LayoutCursorState,
+  item: any,
+  idx: number,
+): void {
+  state.pendingCols = null;
+  const h = Math.max(24, (item.height as number) || 40);
+  const blockH = h + 16;
+  if (state.currentHeight + blockH > getPageMaxHeight() + 1) {
+    if (state.currentPage.length > 0) pushNewPage(state);
+  }
+  state.currentPage.push({ ...item, _docIdx: idx });
   state.currentHeight += blockH;
   state.trailingSpace = 0;
 }

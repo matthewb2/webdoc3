@@ -1,6 +1,7 @@
 export type {
   DocumentItem,
   DocumentModel,
+  MathNode,
   ParagraphNode,
   ShapeKind,
   ShapeNode,

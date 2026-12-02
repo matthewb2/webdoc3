@@ -1,7 +1,7 @@
 import aboutLogoUrl from './assets/logo.png';
 import { setAiChatOpen } from './handlers/chatHandler';
 import { zoomEditorIn, zoomEditorOut, zoomEditorReset } from './initUI';
-import { runSpellcheck } from './spellcheck';
+import { clearSpellcheckHighlights, runSpellcheck } from './spellcheck';
 
 let openRecentFileByNameFn: ((name: string) => void | Promise<void>) | null = null;
 
@@ -101,7 +101,11 @@ export function handleMenuCommand(command: string) {
       return;
     }
     case 'edit:spellcheck':
+    case 'tools:spellcheckOn':
       void runSpellcheck();
+      return;
+    case 'tools:spellcheckOff':
+      clearSpellcheckHighlights();
       return;
     case 'view:preview':
       (document.getElementById('btn-preview') as HTMLButtonElement | null)?.click();
@@ -149,6 +153,9 @@ export function handleMenuCommand(command: string) {
       return;
     case 'input:insertArrow':
       (document.getElementById('btn-insert-shape-arrow') as HTMLButtonElement | null)?.click();
+      return;
+    case 'input:insertMath':
+      (document.getElementById('btn-insert-math') as HTMLButtonElement | null)?.click();
       return;
     case 'format:styleBody':
       (document.getElementById('btn-style-body') as HTMLButtonElement | null)?.click();

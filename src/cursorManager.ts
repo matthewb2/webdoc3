@@ -258,6 +258,13 @@ export function restoreCursorPosition(containerEl: HTMLDivElement, savedCursor: 
       selection.anchorNode === targetTextNode &&
       selection.anchorOffset === targetOffset
     ) {
+      const curEl = (selection.anchorNode?.nodeType === Node.TEXT_NODE ? selection.anchorNode.parentElement : selection.anchorNode) as HTMLElement | null;
+      const editable = (curEl?.closest('[contenteditable="true"]') as HTMLElement | null)
+        || (containerEl.querySelector('[contenteditable="true"]') as HTMLElement | null)
+        || containerEl;
+      if (document.activeElement !== editable && !editable.contains(document.activeElement)) {
+        editable.focus({ preventScroll: true });
+      }
       return;
     }
     const range = document.createRange();
@@ -266,6 +273,12 @@ export function restoreCursorPosition(containerEl: HTMLDivElement, savedCursor: 
       range.collapse(true);
       selection.removeAllRanges();
       selection.addRange(range);
+      const parentEl = (targetTextNode.nodeType === Node.TEXT_NODE ? (targetTextNode as Text).parentElement : targetTextNode) as HTMLElement | null;
+      const editable = (parentEl?.closest('[contenteditable="true"]') as HTMLElement | null)
+        || (containerEl.querySelector('[contenteditable="true"]') as HTMLElement | null)
+        || containerEl;
+      editable.focus({ preventScroll: true });
+      console.log('[math-debug][restoreCursor] focused', { editableTag: editable.tagName, editableId: editable.id || null, docIdx: savedCursor.docIdx, charIndex: savedCursor.charIndex });
     } catch (e) {
       console.warn("cursor restore failed");
     }

@@ -1,6 +1,7 @@
 /* src/initUI.ts */
 import { activateRibbonTab, initRibbonTabs, setRecentFileOpener } from './command';
 import { runSpellcheck } from './spellcheck';
+import { openMathEditor } from './mathEditor';
 import type { PageModel } from './layout/layout';
 import type { CursorState, TableBorderStyle } from './types';
 import { defaultAlign, defaultFontFamily, defaultFontSize, defaultLineSpacing, loadSettings, saveSettings, getRecentFiles as getRecentNamesSetting, addRecentFile as addRecentNameSetting } from './settings';
@@ -757,6 +758,51 @@ export function initShapeInsert(worker: Worker, cursor: CursorState) {
       });
     });
   }
+
+  const mathBtn = document.getElementById('btn-insert-math') as HTMLButtonElement | null;
+  if (mathBtn) {
+    mathBtn.addEventListener('mousedown', (e) => e.preventDefault());
+    mathBtn.addEventListener('click', async () => {
+      const result = await openMathEditor({ latex: 'E = mc^2', display: 'block' });
+      if (!result) return;
+      const insertDocIdx = cursor.docIdx;
+      const insertCharIdx = cursor.charIndex;
+      console.log('[math-debug][insert-math]', { result, insertDocIdx, insertCharIdx, active: (document.activeElement as HTMLElement | null)?.tagName, activeId: (document.activeElement as HTMLElement | null)?.id || null });
+      worker.postMessage({
+        type: 'EDIT_INSERT_MATH',
+        payload: { paragraphIndex: insertDocIdx, charIndex: insertCharIdx, latex: result.latex, display: result.display },
+      });
+      if (result.display === 'inline') {
+        cursor.docIdx = insertDocIdx;
+        cursor.charIndex = insertCharIdx + 1;
+      } else {
+        // 블록 수식: 문단 분할 후 [leftPara, mathNode, rightPara]
+        (window as any).__doc3SuppressInsertParagraphUntil = Date.now() + 800;
+        cursor.docIdx = insertDocIdx + 2;
+        cursor.charIndex = 0;
+        console.log('[math-debug][insert-math] block cursor set', { cursor: { docIdx: cursor.docIdx, charIndex: cursor.charIndex }, suppressUntil: (window as any).__doc3SuppressInsertParagraphUntil });
+      }
+      const container = document.getElementById('editor-container') as HTMLElement | null;
+      container?.focus({ preventScroll: true });
+      console.log('[math-debug][insert-math] after focus', { active: (document.activeElement as HTMLElement | null)?.tagName, activeId: (document.activeElement as HTMLElement | null)?.id || null });
+    });
+  }
+
+  window.addEventListener('doc3-edit-math', (ev: Event) => {
+    const d = (ev as CustomEvent).detail || {};
+    if (typeof d.docIdx !== 'number' || typeof d.latex !== 'string') return;
+    void (async () => {
+      const result = await openMathEditor({ latex: d.latex, display: d.display || 'block' });
+      if (!result) return;
+      worker.postMessage({ type: 'EDIT_UPDATE_MATH', payload: { docIdx: d.docIdx, latex: result.latex, display: result.display } });
+    })();
+  });
+  window.addEventListener('doc3-math-sized', (ev: Event) => {
+    const d = (ev as CustomEvent).detail || {};
+    if (typeof d.docIdx !== 'number' || typeof d.height !== 'number') return;
+    console.log('[math-debug][math-sized]', d);
+    worker.postMessage({ type: 'EDIT_MATH_SIZE', payload: { docIdx: d.docIdx, height: d.height } });
+  });
 
   const container = document.getElementById('editor-container');
   if (container) {

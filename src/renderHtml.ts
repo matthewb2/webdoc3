@@ -4,6 +4,7 @@ import { defaultAlign, defaultIndent, defaultLineSpacing } from './settings';
 import { PAGE_GAP, PAGE_HEIGHT, PAGE_WIDTH, pageLayout } from './layout/layoutConstants';
 import { fontFamilyWithFallback } from './utils/fontFallback';
 import { clearSpellcheckHighlights } from './spellcheck';
+import { renderMathElement } from './utils/mathRender';
 
 let rendererContainer!: HTMLDivElement;
 
@@ -27,9 +28,38 @@ function applyRunStyle(span: HTMLSpanElement, run: any, lineSpacing?: number) {
   span.style.fontSize = `${fs}px`;
   if (run.color) span.style.color = run.color;
   if (run.backgroundColor) span.style.backgroundColor = run.backgroundColor;
-  // 텍스트 런(글자) 기준 줄높이: 단위 없는 배수(자기 font-size 기준). 문단 strut은 p에서 제거됨.
   const spacing = typeof lineSpacing === 'number' && isFinite(lineSpacing) ? lineSpacing : 160;
   span.style.lineHeight = `${spacing / 100}`;
+}
+
+function appendRunNode(parent: HTMLElement, run: any, lineSpacing?: number): void {
+  if (run && run.math) {
+    const wrap = document.createElement('span');
+    wrap.className = 'math-inline-run';
+    wrap.contentEditable = 'false';
+    wrap.dataset.math = String(run.math);
+    wrap.dataset.mathDisplay = String(run.mathDisplay || 'inline');
+    const anchor = document.createElement('span');
+    anchor.className = 'math-run-anchor';
+    anchor.textContent = '\uFFFC';
+    wrap.appendChild(anchor);
+    const render = document.createElement('span');
+    render.className = 'doc3-math doc3-math-inline';
+    render.contentEditable = 'false';
+    wrap.appendChild(render);
+    parent.appendChild(wrap);
+    void renderMathElement(render, String(run.math), 'inline').then(() => {
+      const w = Math.ceil(render.getBoundingClientRect().width);
+      const h = Math.ceil(render.getBoundingClientRect().height);
+      if (w > 0) run.mathWidth = w;
+      if (h > 0) run.mathHeight = h;
+    });
+    return;
+  }
+  const span = document.createElement('span');
+  span.textContent = run.text === '' ? '\u200B' : (run.text ?? '');
+  applyRunStyle(span, run, lineSpacing);
+  parent.appendChild(span);
 }
 
 // 가상화 계산은 실제 페이지 높이 + CSS margin-bottom(PAGE_GAP)과 일치해야 한다.
@@ -254,13 +284,8 @@ function createPageElement(pageData: PageModel, pIndex: number): HTMLDivElement 
       }
 
       const runLineSpacing = item.lineSpacing ?? defaultLineSpacing();
-      const children: Array<{ text: string; bold?: boolean }> = item.children || [];
-      children.forEach((run) => {
-        const span = document.createElement('span');
-        span.textContent = run.text === '' ? '\u200B' : run.text;
-        applyRunStyle(span, run, runLineSpacing);
-        p.appendChild(span);
-      });
+      const children: Array<any> = item.children || [];
+      children.forEach((run) => appendRunNode(p, run, runLineSpacing));
       const colN = colCountOf(item);
       if (colN > 0) {
         if (!colDiv) {
@@ -365,6 +390,43 @@ function createPageElement(pageData: PageModel, pIndex: number): HTMLDivElement 
       }
       wrap.appendChild(svg);
       pageEl.appendChild(wrap);
+    }
+    else if (item.type === 'math') {
+      const wrap = document.createElement('div');
+      wrap.className = 'doc3-math-wrap';
+      wrap.dataset.pIdx = docIdx.toString();
+      wrap.contentEditable = 'false';
+      wrap.style.margin = '8px 0';
+      wrap.style.textAlign = 'center';
+      wrap.style.position = 'relative';
+      wrap.style.zIndex = '1';
+      const mathEl = document.createElement('div');
+      mathEl.className = 'doc3-math doc3-math-block';
+      mathEl.dataset.latex = (item as any).latex || '';
+      mathEl.dataset.display = (item as any).display || 'block';
+      mathEl.contentEditable = 'false';
+      mathEl.textContent = `$$${(item as any).latex || ''}$$`;
+      mathEl.addEventListener('dblclick', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const latex = window.prompt('LaTeX 수식을 편집하세요', mathEl.dataset.latex || '');
+        if (latex == null) return;
+        const trimmed = latex.trim();
+        if (!trimmed) return;
+        window.dispatchEvent(new CustomEvent('doc3-edit-math', { detail: { docIdx, latex: trimmed, display: mathEl.dataset.display || 'block' } }));
+      });
+      wrap.appendChild(mathEl);
+      pageEl.appendChild(wrap);
+      void renderMathElement(mathEl, (item as any).latex || '', (item as any).display || 'block').then(() => {
+        const h = Math.ceil(mathEl.getBoundingClientRect().height);
+        const prev = (item as any).height || 0;
+        if (h > 0 && Math.abs(prev - h) > 8) {
+          (item as any).height = h;
+          window.dispatchEvent(new CustomEvent('doc3-math-sized', { detail: { docIdx, height: h } }));
+        } else if (h > 0 && prev === 0) {
+          (item as any).height = h;
+        }
+      });
     }
     else if (item.type === 'table') {
       const table = document.createElement('table');
@@ -484,12 +546,7 @@ function createPageElement(pageData: PageModel, pIndex: number): HTMLDivElement 
                 span.textContent = '\u200B';
                 p.appendChild(span);
               } else {
-                pChildren.forEach((run: any) => {
-                  const span = document.createElement('span');
-                  span.textContent = run.text === '' ? '\u200B' : run.text;
-                  applyRunStyle(span, run, paraItem.lineSpacing ?? defaultLineSpacing());
-                  p.appendChild(span);
-                });
+                pChildren.forEach((run: any) => appendRunNode(p, run, paraItem.lineSpacing ?? defaultLineSpacing()));
               }
               td.appendChild(p);
             });
@@ -520,12 +577,7 @@ function createPageElement(pageData: PageModel, pIndex: number): HTMLDivElement 
               span.textContent = '\u200B';
               p.appendChild(span);
             } else {
-              cellChildren.forEach((run: any) => {
-                const span = document.createElement('span');
-                span.textContent = run.text === '' ? '\u200B' : run.text;
-                applyRunStyle(span, run, defaultLineSpacing());
-                p.appendChild(span);
-              });
+              cellChildren.forEach((run: any) => appendRunNode(p, run, defaultLineSpacing()));
             }
             td.appendChild(p);
           }

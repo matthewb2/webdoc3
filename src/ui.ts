@@ -120,6 +120,15 @@ export function createAppUI(): void {
                     <div class="ribbon-group-title">도형 개체</div>
                 </div>
 
+                <div class="ribbon-group">
+                    <div class="ribbon-group-items">
+                        <div class="ribbon-row">
+                            <button id="btn-insert-math" class="toolbar-btn" type="button" title="수식 입력 (Ctrl+M)"><i class="bi bi-sigma"></i> 수식</button>
+                        </div>
+                    </div>
+                    <div class="ribbon-group-title">수식</div>
+                </div>
+
                 <div class="ribbon-group" id="ribbon-group-shape-props">
                     <div class="ribbon-group-items">
                         <div class="ribbon-row">
@@ -382,6 +391,52 @@ export function createAppUI(): void {
         </div>
     </div>
 
+
+    <div id="math-editor-overlay" class="math-editor-overlay" style="display:none;">
+      <div class="math-editor-dialog" role="dialog" aria-modal="true" aria-label="수식 편집기">
+        <div class="math-editor-header">
+          <span class="math-editor-title"><i class="bi bi-sigma"></i> 수식 편집기</span>
+          <select id="math-editor-display" class="toolbar-select math-editor-display-select" title="표시 방식">
+            <option value="block">블록 수식</option>
+            <option value="inline">인라인 수식</option>
+          </select>
+        </div>
+        <div class="math-editor-preview-wrap">
+          <div id="math-editor-preview" class="math-editor-preview"><span class="math-editor-preview-empty">수식을 입력하세요</span></div>
+        </div>
+        <div class="math-editor-toolbar">
+          <button type="button" class="math-editor-btn" data-math-insert="\frac{a}{b}" data-math-sel-start="6" data-math-sel-end="7" title="분수">a/b</button>
+          <button type="button" class="math-editor-btn" data-math-insert="x^{n}" data-math-sel-start="3" data-math-sel-end="4" title="지수">xⁿ</button>
+          <button type="button" class="math-editor-btn" data-math-insert="x_{n}" data-math-sel-start="3" data-math-sel-end="4" title="아래첨자">xₙ</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\sqrt{x}" data-math-sel-start="6" data-math-sel-end="7" title="제곱근">√</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\sqrt[n]{x}" data-math-sel-start="6" data-math-sel-end="7" title="n제곱근">ⁿ√</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\sum_{i=1}^{n}" data-math-sel-start="6" data-math-sel-end="7" title="합">∑</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\int_{a}^{b}" data-math-sel-start="6" data-math-sel-end="7" title="적분">∫</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\lim_{x \to 0}" data-math-sel-start="6" data-math-sel-end="7" title="극한">lim</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\left( x \right)" data-math-sel-start="7" data-math-sel-end="8" title="괄호">( )</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\begin{matrix}a & b \\ c & d\end{matrix}" data-math-sel-start="14" data-math-sel-end="15" title="행렬">[ ]</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\alpha" title="알파">α</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\beta" title="베타">β</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\pi" title="파이">π</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\theta" title="세타">θ</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\infty" title="무한대">∞</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\times" title="곱하기">×</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\div" title="나누기">÷</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\leq" title="작거나 같음">≤</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\geq" title="크거나 같음">≥</button>
+          <button type="button" class="math-editor-btn" data-math-insert="\neq" title="같지 않음">≠</button>
+        </div>
+        <div class="math-editor-input-wrap">
+          <label class="math-editor-label" for="math-editor-latex">LaTeX</label>
+          <textarea id="math-editor-latex" class="math-editor-textarea" rows="5" spellcheck="false" placeholder="예: E = mc^2"></textarea>
+        </div>
+        <div class="math-editor-footer">
+          <span class="math-editor-hint">Ctrl+Enter: 삽입 · Esc: 취소</span>
+          <button type="button" id="math-editor-cancel" class="toolbar-btn">취소</button>
+          <button type="button" id="math-editor-insert" class="toolbar-btn math-editor-insert-btn">삽입</button>
+        </div>
+      </div>
+    </div>
     <div class="statusbar" style="visibility:hidden">
         <span id="cursor-page" class="statusbar-info" title="커서 위치 페이지">- / -</span>
         <span class="statusbar-spacer"></span>
@@ -393,6 +448,19 @@ export function createAppUI(): void {
   `;
 
   // fragment children를 body 앞쪽(스크립트 앞)에 삽입
+  // MathJax (수식 렌더링)
+  if (!(window as any).MathJax) {
+    (window as any).MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+      svg: { fontCache: 'none' },
+      startup: { typeset: false },
+    };
+    const mj = document.createElement('script');
+    mj.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js';
+    mj.async = true;
+    document.head.appendChild(mj);
+  }
+
   while (frag.firstChild) {
     document.body.appendChild(frag.firstChild);
   }

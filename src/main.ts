@@ -11,7 +11,7 @@ import { appendStreamPages, getCachedPages, initRenderer, renderVirtualPages, up
 import { activateRibbonTab, clearPendingSelection,  initFindReplace, initFileOpen, initLineSpacingCombo, initNewDocument, initPageMargins, initRecentFiles, initRibbonTabs, initSave, initSaveAs, initSelectionListener, initShapeInsert, initTableInsert, initTableProperties, initViewOptions, initViewportScrollListener, initWorkerListener, initZoomControls, refreshZoomLayout, setAwaitingRender, setCurrentFileName, syncLineSpacingCombo, syncTablePropertiesRibbon } from './initUI';
 
 import { refreshFontFamilyList, syncFontCombos, initColumnCombo, initAlignCombo, initFontCombos, syncColumnCombo, syncAlignCombo, initColorControls,syncColorControls } from './handlers/formatControlsHandler';
-import { initSpellcheckListeners, runSpellcheck } from './spellcheck';
+import { initSpellcheckListeners } from './spellcheck';
 import { syncStyleButtons,  initStyleButtons, initParagraphStyles } from './handlers/styleButtonsHandler';
 import { initEditorListeners, isComposingActive, hasPendingInputState } from './handlers/index';
 import { initTableSelectionHandler, paintCellSelection } from './handlers/tableSelection';
@@ -85,7 +85,7 @@ async function initWordProcessor() {
     return;
   }
 
-  const defaultDocName = 'cellmerge.hwpx';
+  const defaultDocName = '수식입력_테스트.hwpx';
   const defaultDocUrl = encodeURI(`./${defaultDocName}`);
   try {
     const res = await fetch(defaultDocUrl);
@@ -128,13 +128,6 @@ initFileOpen(worker, containerEl);
 let pendingPages: PageModel[] | null = null;
 function logFontDebug() {}
 
-let initialSpellcheckScheduled = false;
-function scheduleInitialSpellcheck() {
-  if (initialSpellcheckScheduled) return;
-  if (!(window as any).electronAPI?.checkParagraphs) return;
-  initialSpellcheckScheduled = true;
-  setTimeout(() => { void runSpellcheck(); }, 300);
-}
 
 function updateCursorPage() {
   const el = document.getElementById('cursor-page');
@@ -161,7 +154,9 @@ function applyReadyPages(pages: PageModel[]) {
   } catch {}
 
   if (!hasPendingInputState()) {
+    console.log('[math-debug][render] restoreCursor', { docIdx: savedCursor.docIdx, charIndex: savedCursor.charIndex, active: (document.activeElement as HTMLElement | null)?.tagName, activeId: (document.activeElement as HTMLElement | null)?.id || null });
     restoreCursorPosition(containerEl, savedCursor);
+    console.log('[math-debug][render] after restore', { active: (document.activeElement as HTMLElement | null)?.tagName, activeId: (document.activeElement as HTMLElement | null)?.id || null });
     syncFontCombos();
     syncColumnCombo();
     syncAlignCombo();
@@ -169,10 +164,10 @@ function applyReadyPages(pages: PageModel[]) {
     syncStyleButtons();
     syncLineSpacingCombo();
     updateCursorPage();
-    scheduleInitialSpellcheck();
     paintCellSelection(containerEl);
     syncTablePropertiesRibbon(containerEl);
   } else {
+    console.log('[math-debug][render] skipped restore (pending IME)', { active: (document.activeElement as HTMLElement | null)?.tagName });
     paintCellSelection(containerEl);
   }
   requestAnimationFrame(() => logFontDebug());
@@ -211,7 +206,7 @@ initSelectionListener(() => {
   const node = selection?.anchorNode || null;
   const el = node ? (node.nodeType === Node.TEXT_NODE ? node.parentElement : (node as Element | null)) : null;
   if (el?.closest('#editor-container') && el.closest('p, td')) {
-    activateRibbonTab('format');
+    activateRibbonTab('input');
   }
   syncFontCombos();
   syncColumnCombo();

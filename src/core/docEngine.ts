@@ -98,7 +98,9 @@ export function createDocEngine(options: DocEngineOptions = {}): DocEngine {
     } else if (message.type === 'EDIT_LINE_SPACING') {
       ops.editLineSpacing(message.payload.paragraphIndices, message.payload.lineSpacing);
     } else if (message.type === 'EDIT_SPLIT') {
+      console.log('[math-debug][worker] EDIT_SPLIT', message.payload, 'docLenBefore=', documentState.length);
       ops.editSplit(message.payload.paragraphIndex, message.payload.charIndex);
+      console.log('[math-debug][worker] EDIT_SPLIT done, docLen=', documentState.length);
     } else if (message.type === 'GET_DOC') {
       emit({ type: 'DOC_SNAPSHOT', payload: documentState });
     } else if (message.type === 'EDIT_FONT') {
@@ -121,6 +123,14 @@ export function createDocEngine(options: DocEngineOptions = {}): DocEngine {
       console.log('[shape-space-debug][worker] EDIT_INSERT_SHAPE', message.payload, 'docLenBefore=', documentState.length, 'targetType=', documentState[message.payload?.paragraphIndex]?.type);
       ops.editInsertShape(message.payload.paragraphIndex, message.payload.charIndex, message.payload.shape);
       console.log('[shape-space-debug][worker] after EDIT_INSERT_SHAPE docLen=', documentState.length);
+    } else if (message.type === 'EDIT_INSERT_MATH') {
+      console.log('[math-debug][worker] EDIT_INSERT_MATH', message.payload);
+      ops.editInsertMath(message.payload.paragraphIndex, message.payload.charIndex, message.payload.latex, message.payload.display || 'block');
+      console.log('[math-debug][worker] EDIT_INSERT_MATH done, docLen=', documentState.length);
+    } else if (message.type === 'EDIT_UPDATE_MATH') {
+      ops.editUpdateMath(message.payload.docIdx, message.payload.latex, message.payload.display || 'block');
+    } else if (message.type === 'EDIT_MATH_SIZE') {
+      ops.editMathSize(message.payload.docIdx, message.payload.height);
     } else if (message.type === 'EDIT_MOVE_TABLE') {
       editMoveTable(documentState, requestLayout, message.payload.tableDocIdx, message.payload.targetDocIdx);
     } else if (message.type === 'EDIT_SHAPE_PLACEMENT') {

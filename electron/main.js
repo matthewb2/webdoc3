@@ -47,6 +47,7 @@ electron_1.app.setPath('userData', userDataDir);
 electron_1.app.setPath('sessionData', userDataDir);
 let recentFileNames = [];
 let ribbonVisible = true;
+let spellcheckEnabled = false;
 let aiChatVisible = true;
 function sendMenuCommand(win, command) {
     const targets = new Set();
@@ -100,7 +101,6 @@ function createApplicationMenu() {
                 { role: 'selectAll', label: '모두 선택' },
                 { type: 'separator' },
                 { label: '찾기/바꾸기 탭 표시', accelerator: 'CmdOrCtrl+F', click: (_item, win) => sendMenuCommand(win, 'tab:edit') },
-                { label: '맞춤법 검사', accelerator: 'F7', click: (_item, win) => sendMenuCommand(win, 'edit:spellcheck') },
             ],
         },
         {
@@ -142,6 +142,22 @@ function createApplicationMenu() {
             ],
         },
         {
+            label: '도구(&T)',
+            submenu: [
+                {
+                    id: 'toggle-spellcheck',
+                    label: '맞춤법 검사',
+                    accelerator: 'F7',
+                    type: 'checkbox',
+                    checked: spellcheckEnabled,
+                    click: (menuItem, win) => {
+                        spellcheckEnabled = menuItem.checked;
+                        sendMenuCommand(win, spellcheckEnabled ? 'tools:spellcheckOn' : 'tools:spellcheckOff');
+                    },
+                },
+            ],
+        },
+        {
             label: '입력(&I)',
             submenu: [
                 { label: '표 삽입', click: (_item, win) => sendMenuCommand(win, 'input:insertTable') },
@@ -150,6 +166,7 @@ function createApplicationMenu() {
                 { label: '타원 삽입', click: (_item, win) => sendMenuCommand(win, 'input:insertEllipse') },
                 { label: '직선 삽입', click: (_item, win) => sendMenuCommand(win, 'input:insertLine') },
                 { label: '화살표 삽입', click: (_item, win) => sendMenuCommand(win, 'input:insertArrow') },
+                { label: '수식 삽입', accelerator: 'CmdOrCtrl+M', click: (_item, win) => sendMenuCommand(win, 'input:insertMath') },
                 { type: 'separator' },
                 { label: '입력 탭 표시', click: (_item, win) => sendMenuCommand(win, 'tab:input') },
                 { label: '표 탭 표시', click: (_item, win) => sendMenuCommand(win, 'tab:table') },

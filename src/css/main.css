@@ -311,3 +311,176 @@ body.ai-chat-open .table-resize-guide-h {
   text-decoration-thickness: 1.5px;
   text-underline-offset: 2px;
 }
+
+
+/* 수식(MathJax) */
+.doc3-math {
+  cursor: pointer;
+  user-select: none;
+  vertical-align: middle;
+}
+.doc3-math-inline {
+  display: inline-block;
+  padding: 0 2px;
+}
+.doc3-math-block {
+  display: block;
+  text-align: center;
+  margin: 8px 0;
+  padding: 4px 0;
+  break-inside: avoid;
+}
+.doc3-math.math-selected {
+  outline: 2px dashed #2563eb;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.doc3-math mjx-container {
+  pointer-events: none;
+}
+
+
+/* Math editor modal */
+.math-editor-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.math-editor-dialog {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+  width: min(720px, 96vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 13px;
+}
+.math-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f8fafc;
+}
+.math-editor-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: #1f2937;
+}
+.math-editor-title i { margin-right: 6px; }
+.math-editor-display-select { width: auto; min-width: 110px; }
+.math-editor-preview-wrap {
+  padding: 16px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+  min-height: 88px;
+  max-height: 220px;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.math-editor-preview {
+  width: 100%;
+  text-align: center;
+  font-size: 18px;
+  color: #111827;
+}
+.math-editor-preview .doc3-math { cursor: default; }
+.math-editor-preview-empty { color: #9ca3af; font-size: 13px; }
+.math-editor-preview-error { color: #dc2626; font-size: 13px; }
+.math-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+}
+.math-editor-btn {
+  min-width: 38px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  color: #374151;
+}
+.math-editor-btn:hover { background: #eef2ff; border-color: #93c5fd; }
+.math-editor-btn:active { background: #dbeafe; }
+.math-editor-input-wrap {
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.math-editor-label { font-size: 12px; color: #4b5563; font-weight: 500; }
+.math-editor-textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 10px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+.math-editor-textarea:focus { outline: 2px solid #93c5fd; border-color: #60a5fa; }
+.math-editor-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid #e5e7eb;
+  background: #f8fafc;
+}
+.math-editor-hint { flex: 1; color: #6b7280; font-size: 12px; }
+.math-editor-insert-btn {
+  background: #2563eb !important;
+  color: #fff !important;
+  border-color: #2563eb !important;
+  padding: 0 16px;
+}
+.math-editor-insert-btn:hover { background: #1d4ed8 !important; }
+
+
+/* Inline math run in paragraph */
+.math-inline-run {
+  display: inline-block;
+  vertical-align: middle;
+  user-select: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.math-inline-run .doc3-math-inline {
+  display: inline-block;
+  vertical-align: middle;
+  padding: 0 1px;
+}
+.math-run-anchor {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  vertical-align: baseline;
+  font-size: 0;
+  line-height: 0;
+}
+.math-inline-run.math-selected {
+  outline: 2px dashed #2563eb;
+  outline-offset: 1px;
+  border-radius: 2px;
+}

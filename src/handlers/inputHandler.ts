@@ -21,6 +21,11 @@ export function initInputHandler(
   }
 
   container.addEventListener('beforeinput', (e: InputEvent) => {
+    const mathOverlay = document.getElementById('math-editor-overlay') as HTMLElement | null;
+    if (mathOverlay && mathOverlay.style.display !== 'none') {
+      e.preventDefault();
+      return;
+    }
     if (e.inputType === 'insertLineBreak') {
       e.preventDefault();
       return;
@@ -129,6 +134,16 @@ export function initInputHandler(
 
     if (e.inputType === 'insertParagraph') {
       e.preventDefault();
+      const suppressedUntil = (window as any).__doc3SuppressInsertParagraphUntil || 0;
+      const now = Date.now();
+      const suppressed = now < suppressedUntil;
+      console.log('[math-debug][insertParagraph]', {
+        suppressed, now, suppressedUntil, isTrusted: e.isTrusted,
+        cursor: { docIdx: cursor.docIdx, charIndex: cursor.charIndex, isInsideTable: cursor.isInsideTable },
+        active: (document.activeElement as HTMLElement | null)?.tagName,
+        activeId: (document.activeElement as HTMLElement | null)?.id || null,
+      });
+      if (suppressed) return;
       clearCellSelection(container);
       clearPendingSelection();
       markEditPending();

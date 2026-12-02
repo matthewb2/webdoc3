@@ -8,6 +8,11 @@ export interface TextRun {
   fontSize?: number;
   color?: string;
   backgroundColor?: string;
+  /** 인라인 수식 LaTeX */
+  math?: string;
+  mathDisplay?: 'inline' | 'block';
+  mathWidth?: number;
+  mathHeight?: number;
 }
 
 export type TextAlign = 'left' | 'center' | 'right' | 'justify';
@@ -85,11 +90,19 @@ export interface ShapeNode {
   fill?: string;
   stroke?: string;
   strokeWidth?: number;
-  /** 본문과의 배치: 기본(본문 흐름), 글 앞에 배치, 글 뒤에 배치 */
   placement?: ShapePlacement;
   _docIdx?: number;
 }
 
-// 문서 모델은 단락, 표, 도형의 배열입니다.
-export type DocumentItem = ParagraphNode | TableNode | ShapeNode;
+export interface MathNode {
+  type: 'math';
+  latex: string;
+  /** inline | block */
+  display: 'inline' | 'block';
+  width?: number;
+  height?: number;
+  _docIdx?: number;
+}
+
+export type DocumentItem = ParagraphNode | TableNode | ShapeNode | MathNode;
 export type DocumentModel = DocumentItem[];

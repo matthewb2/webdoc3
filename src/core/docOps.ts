@@ -145,6 +145,10 @@ export function createDocOps(ctx: DocOpsContext) {
     if (t.length === 0) return;
     const delAt = Math.min(localIndex, t.length - 1);
     run.text = t.slice(0, Math.max(0, delAt)) + t.slice(delAt + 1);
+    if ((run as any).math && run.text.length === 0) {
+      item.children.splice(ri, 1);
+      if (item.children.length === 0) item.children = [seedRun()];
+    }
     requestLayout();
   }
 
@@ -171,8 +175,16 @@ export function createDocOps(ctx: DocOpsContext) {
         if (ni >= item.children.length) return;
         const nt = item.children[ni].text || '';
         item.children[ni].text = nt.slice(1);
+        if ((item.children[ni] as any).math && item.children[ni].text.length === 0) {
+          item.children.splice(ni, 1);
+          if (item.children.length === 0) item.children = [seedRun()];
+        }
       } else {
         run.text = t.slice(0, local) + t.slice(local + 1);
+        if ((run as any).math && run.text.length === 0) {
+          item.children.splice(ri, 1);
+          if (item.children.length === 0) item.children = [seedRun()];
+        }
       }
       requestLayout();
       return;
@@ -293,6 +305,7 @@ export function createDocOps(ctx: DocOpsContext) {
         indent: item.indent,
         leftIndent: item.leftIndent,
         textIndent: item.textIndent,
+        rightIndent: item.rightIndent,
         lineSpacing: item.lineSpacing,
         spaceBefore: item.spaceBefore,
         spaceAfter: item.spaceAfter,
@@ -305,6 +318,97 @@ export function createDocOps(ctx: DocOpsContext) {
       const emptyPara = { type: 'paragraph' as const, children: [seedRun()] };
       state.splice(insertAt, 0, shapeNode, emptyPara);
     }
+    requestLayout();
+  }
+
+  function editInsertMath(docIdx: number, charIndex: number, latex: string, display: 'inline' | 'block' = 'block') {
+    const state = documentState();
+    const item = state[docIdx];
+    const cleanLatex = (latex || 'E = mc^2').trim();
+    console.log('[math-debug][docOps] editInsertMath', { docIdx, charIndex, display, itemType: item?.type, docLen: state.length });
+
+    if (display === 'inline' && item?.type === 'paragraph') {
+      const charIdx = Math.max(0, charIndex);
+      const { runIndex, localIndex } = locateRun(item.children, charIdx);
+      const targetRun = item.children[runIndex] || seedRun();
+      const mathRun: TextRun = {
+        ...targetRun,
+        text: '\uFFFC',
+        math: cleanLatex,
+        mathDisplay: 'inline',
+      };
+      const left: TextRun[] = [];
+      const right: TextRun[] = [];
+      item.children.forEach((run, i) => {
+        const t = run.text || '';
+        if (i < runIndex) left.push(run);
+        else if (i > runIndex) right.push(run);
+        else {
+          const before = { ...run, text: t.slice(0, localIndex) };
+          const after = { ...run, text: t.slice(localIndex) };
+          if (before.text) left.push(before);
+          left.push(mathRun);
+          if (after.text) right.push(after);
+        }
+      });
+      if (left.length === 0) left.push(mathRun);
+      item.children = [...left, ...right];
+      if (item.children.length === 0) item.children = [seedRun()];
+      requestLayout();
+      return;
+    }
+
+    const mathNode: any = {
+      type: 'math',
+      latex: cleanLatex,
+      display: 'block',
+      height: 40,
+    };
+    if (item?.type === 'paragraph') {
+      const { runIndex, localIndex } = locateRun(item.children, Math.max(0, charIndex));
+      const left: TextRun[] = [];
+      const right: TextRun[] = [];
+      item.children.forEach((run, i) => {
+        const t = run.text || '';
+        if (i < runIndex) left.push(run);
+        else if (i > runIndex) right.push(run);
+        else {
+          left.push({ ...run, text: t.slice(0, localIndex) });
+          right.push({ ...run, text: t.slice(localIndex) });
+        }
+      });
+      const paraProps = {
+        align: item.align, columns: item.columns, indent: item.indent,
+        leftIndent: item.leftIndent, textIndent: item.textIndent, rightIndent: item.rightIndent,
+        lineSpacing: item.lineSpacing, spaceBefore: item.spaceBefore, spaceAfter: item.spaceAfter,
+      };
+      const leftPara = { type: 'paragraph' as const, children: left.length > 0 ? left : [seedRun()], ...paraProps };
+      const rightPara = { type: 'paragraph' as const, children: right.length > 0 ? right : [seedRun()], ...paraProps };
+      state.splice(docIdx, 1, leftPara, mathNode, rightPara);
+    } else {
+      const insertAt = Math.min(Math.max(0, docIdx + 1), state.length);
+      state.splice(insertAt, 0, mathNode, { type: 'paragraph', children: [seedRun()] } as any);
+    }
+    requestLayout();
+  }
+
+  function editUpdateMath(docIdx: number, latex: string, display: 'inline' | 'block' = 'block') {
+    const state = documentState();
+    const item = state[docIdx] as any;
+    if (!item || item.type !== 'math') return;
+    item.latex = latex;
+    item.display = display;
+    delete item.height;
+    requestLayout();
+  }
+
+  function editMathSize(docIdx: number, height: number) {
+    const state = documentState();
+    const item = state[docIdx] as any;
+    if (!item || item.type !== 'math') return;
+    const h = Math.max(24, Math.ceil(height));
+    if (Math.abs((item.height || 0) - h) <= 2) return;
+    item.height = h;
     requestLayout();
   }
 
@@ -654,6 +758,9 @@ export function createDocOps(ctx: DocOpsContext) {
     editDeleteForward,
     editSplit,
     editInsertShape,
+    editInsertMath,
+    editUpdateMath,
+    editMathSize,
     editColor,
     editFontRange,
     editColorRange,

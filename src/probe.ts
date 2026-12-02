@@ -63,6 +63,18 @@ export async function computeBreaks(items: ProbeItem[], onProgress?: (done: numb
         div.style.cssText = `position:relative;width:${it.width}px;font:16px var(--doc-font, "Batang", "바탕"), Arial, sans-serif;word-break:normal;overflow-wrap:anywhere;line-height:1.6;letter-spacing:normal;`;
         it.runs.forEach((run) => {
           const fs = run.fontSize ?? 16;
+          if ((run as any).math) {
+            const sp = document.createElement('span');
+            const mw = (run as any).mathWidth || Math.max(24, String((run as any).math).length * fs * 0.55);
+            const mh = (run as any).mathHeight || fs * 1.6;
+            sp.style.display = 'inline-block';
+            sp.style.width = `${mw}px`;
+            sp.style.height = `${mh}px`;
+            sp.style.verticalAlign = 'middle';
+            sp.textContent = '\uFFFC';
+            div.appendChild(sp);
+            return;
+          }
           for (const ch of run.text) {
             const sp = document.createElement('span');
             if (fs !== 16) sp.style.fontSize = `${fs}px`;

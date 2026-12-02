@@ -15,6 +15,7 @@ app.setPath('sessionData', userDataDir);
 
 let recentFileNames: string[] = [];
 let ribbonVisible = true;
+let spellcheckEnabled = false;
 let aiChatVisible = true;
 
 function sendMenuCommand(win: BrowserWindow | undefined, command: string): void {
@@ -69,7 +70,6 @@ function createApplicationMenu(): void {
         { role: 'selectAll', label: '모두 선택' },
         { type: 'separator' },
         { label: '찾기/바꾸기 탭 표시', accelerator: 'CmdOrCtrl+F', click: (_item, win) => sendMenuCommand(win as BrowserWindow | undefined, 'tab:edit') },
-        { label: '맞춤법 검사', accelerator: 'F7', click: (_item, win) => sendMenuCommand(win as BrowserWindow | undefined, 'edit:spellcheck') },
       ],
     },
     {
@@ -111,6 +111,22 @@ function createApplicationMenu(): void {
       ],
     },
     {
+      label: '도구(&T)',
+      submenu: [
+        {
+          id: 'toggle-spellcheck',
+          label: '맞춤법 검사',
+          accelerator: 'F7',
+          type: 'checkbox',
+          checked: spellcheckEnabled,
+          click: (menuItem, win) => {
+            spellcheckEnabled = menuItem.checked;
+            sendMenuCommand(win as BrowserWindow | undefined, spellcheckEnabled ? 'tools:spellcheckOn' : 'tools:spellcheckOff');
+          },
+        },
+      ],
+    },
+    {
       label: '입력(&I)',
       submenu: [
         { label: '표 삽입', click: (_item, win) => sendMenuCommand(win as BrowserWindow | undefined, 'input:insertTable') },
@@ -119,6 +135,7 @@ function createApplicationMenu(): void {
         { label: '타원 삽입', click: (_item, win) => sendMenuCommand(win as BrowserWindow | undefined, 'input:insertEllipse') },
         { label: '직선 삽입', click: (_item, win) => sendMenuCommand(win as BrowserWindow | undefined, 'input:insertLine') },
         { label: '화살표 삽입', click: (_item, win) => sendMenuCommand(win as BrowserWindow | undefined, 'input:insertArrow') },
+        { label: '수식 삽입', accelerator: 'CmdOrCtrl+M', click: (_item, win) => sendMenuCommand(win as BrowserWindow | undefined, 'input:insertMath') },
         { type: 'separator' },
         { label: '입력 탭 표시', click: (_item, win) => sendMenuCommand(win as BrowserWindow | undefined, 'tab:input') },
         { label: '표 탭 표시', click: (_item, win) => sendMenuCommand(win as BrowserWindow | undefined, 'tab:table') },

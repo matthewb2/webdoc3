@@ -19,6 +19,11 @@ function focusTableCell(td: HTMLTableCellElement) {
 
 export function initKeyHandler(container: HTMLDivElement) {
   document.addEventListener('keydown', (e: KeyboardEvent) => {
+    const mathOverlay = document.getElementById('math-editor-overlay') as HTMLElement | null;
+    if (mathOverlay && mathOverlay.style.display !== 'none') {
+      if (e.key === 'Escape') return; // let math editor handle
+      return;
+    }
     if (isImeLocked() && e.key !== 'F5' && e.key !== 'Tab') {
       return;
     }
